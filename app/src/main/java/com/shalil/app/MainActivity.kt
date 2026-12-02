@@ -23,6 +23,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
+import com.google.zxing.integration.android.IntentIntegrator
+import android.app.Activity
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
@@ -154,16 +157,13 @@ private fun ShalilApp(products: MutableList<Product>, invoices: MutableList<Sale
 }
 @Composable private fun ProductScreen(products:List<Product>,currency:String,t:(String,String)->String,onBack:()->Unit,onSave:(Product)->Unit) {
     var name by remember { mutableStateOf("") }; var barcode by remember { mutableStateOf("") }; var buy by remember { mutableStateOf("") }; var price by remember { mutableStateOf("") }; var qty by remember { mutableStateOf("") }
-    val scan = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val data=result.data
-        barcode=data?.getStringExtra("SCAN_RESULT") ?: barcode
-    }
+    val context = LocalContext.current
     Column(Modifier.fillMaxSize()) {
         Text(t("افزودن کالا","Add product"),fontSize=22.sp,fontWeight=FontWeight.Bold)
         OutlinedTextField(name,{name=it},label={Text(t("نام کالا","Product name"))},modifier=Modifier.fillMaxWidth())
         Row(verticalAlignment=Alignment.CenterVertically) {
             OutlinedTextField(barcode,{barcode=it},label={Text(t("بارکد","Barcode"))},modifier=Modifier.weight(1f))
-            TextButton(onClick={ }) { Text(t("اسکن","Scan")) }
+            TextButton(onClick={ (context as? Activity)?.let { IntentIntegrator(it).setDesiredBarcodeFormats(IntentIntegrator.ALL_CODE_TYPES).setOrientationLocked(true).setPrompt(t("بارکد را اسکن کنید","Scan a barcode")).initiateScan() } }) { Text(t("اسکن","Scan")) }
         }
         OutlinedTextField(buy,{buy=it},label={Text(t("قیمت خرید","Buying price"))},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number),modifier=Modifier.fillMaxWidth())
         OutlinedTextField(price,{price=it},label={Text(t("قیمت فروش","Selling price"))},keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Number),modifier=Modifier.fillMaxWidth())
