@@ -8,6 +8,9 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.*;
 import android.widget.*;
+import android.os.Handler;
+import com.google.zxing.integration.android.IntentIntegrator;
+import com.google.zxing.integration.android.IntentResult;
 import org.json.*;
 import java.text.*;
 import java.util.*;
@@ -22,7 +25,18 @@ public class MainActivity extends Activity {
     private String currency(){ return toman ? "تومان" : "ریال"; }
     private String tr(String fa,String en){ return persian?fa:en; }
 
-    public void onCreate(Bundle b){ super.onCreate(b); load(); home(); }
+    public void onCreate(Bundle b){ super.onCreate(b); load(); splash(); }
+    private void splash(){
+        LinearLayout root=vertical(); root.setGravity(Gravity.CENTER); root.setPadding(28,30,28,30); root.setBackgroundColor(Color.rgb(241,248,253));
+        ImageView logo=new ImageView(this); logo.setImageResource(com.shalil.app.R.drawable.ic_shalil); logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        LinearLayout.LayoutParams ip=lp(190,190); ip.setMargins(0,0,0,22); root.addView(logo,ip);
+        TextView brand=label("شلیل",34,Color.rgb(20,39,76),true); brand.setGravity(Gravity.CENTER); root.addView(brand);
+        TextView creator=label("created by Mohammad Rasooli",14,Color.rgb(99,119,145),false); creator.setGravity(Gravity.CENTER); creator.setPadding(0,12,0,3); root.addView(creator);
+        TextView powered=label("powered by ChatGPT",13,Color.rgb(99,119,145),false); powered.setGravity(Gravity.CENTER); root.addView(powered);
+        setContentView(root); new Handler().postDelayed(()->home(),2200);
+    }
+    @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){ super.onActivityResult(requestCode,resultCode,data); IntentResult result=IntentIntegrator.parseActivityResult(requestCode,resultCode,data); if(result!=null && result.getContents()!=null){ if(scannedBarcode!=null)scannedBarcode.setText(result.getContents()); } }
+    private EditText scannedBarcode;
     private void load(){
         android.content.SharedPreferences p=getSharedPreferences(PREF,0);
         try { products=new JSONArray(p.getString("products","[]")); invoices=new JSONArray(p.getString("invoices","[]")); } catch(Exception e){}
@@ -46,10 +60,14 @@ public class MainActivity extends Activity {
     private void setup(String title){
         background=dark?Color.rgb(20,27,39):BG; surface=dark?Color.rgb(34,45,62):Color.WHITE;
         ink=dark?Color.WHITE:INK; muted=dark?Color.rgb(183,197,216):MUTED;
-        page=vertical(); page.setPadding(18,14,18,16); page.setBackgroundColor(background);
+        page=vertical(); page.setPadding(16,12,16,18); page.setBackgroundColor(background);
         ScrollView scroll=new ScrollView(this); scroll.setFillViewport(true); scroll.addView(page);
         setContentView(scroll);
-        TextView h=label(title,24,ink,true); h.setPadding(2,12,2,18); page.addView(h);
+        LinearLayout top=horizontal(); top.setPadding(2,5,2,12);
+        ImageView mark=new ImageView(this); mark.setImageResource(R.drawable.ic_shalil); mark.setScaleType(ImageView.ScaleType.FIT_CENTER); top.addView(mark,lp(42,42));
+        LinearLayout titles=vertical(); TextView brand=label("شلیل",21,ink,true); titles.addView(brand); TextView sub=label("Shalil  •  Store Management & POS",10,muted,false); titles.addView(sub);
+        LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(0,-2,1); tp.setMargins(10,0,0,0); top.addView(titles,tp); page.addView(top);
+        if(title!=null && !title.isEmpty()){ TextView h=label(title,22,ink,true); h.setPadding(2,7,2,14); page.addView(h); }
     }
     private TextView text(String s,int size){
         TextView t=label(s,size,ink,false); t.setPadding(6,9,6,9); page.addView(t); return t;
@@ -72,12 +90,12 @@ public class MainActivity extends Activity {
         if(dark)name.setTextColor(Color.WHITE);
         brand.addView(name); TextView sub=label(tr("مدیریت فروشگاه و صندوق","Store Management & POS"),13,muted,false); brand.addView(sub);
         header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
-        TextView lang=label("◎  "+(persian?"FA":"EN")+"  ▾",14,ink,true); header.addView(lang);
+        TextView lang=label("",14,ink,true);
         page.addView(header);
         TextView sale=label("🛒    "+tr("فروش جدید","New Sale"),22,Color.WHITE,true);
         sale.setGravity(Gravity.CENTER); sale.setBackground(shape(BLUE,25)); sale.setPadding(12,19,12,19);
         LinearLayout.LayoutParams saleLp=lp(-1,-2); saleLp.setMargins(0,6,0,17); page.addView(sale,saleLp);
-        sale.setOnClickListener(v->invoice()); lang.setOnClickListener(v->{persian=!persian;save();home();});
+        sale.setOnClickListener(v->invoice());
         GridLayout grid=new GridLayout(this); grid.setColumnCount(2); grid.setUseDefaultMargins(false);
         addTile(grid,"📦",tr("کالاها","Products"),tr("افزودن، ویرایش و حذف کالا","Add, edit, delete products"),Color.rgb(247,78,94),()->productMenu());
         addTile(grid,"▥",tr("گزارش‌ها","Reports"),tr("فروش، سود و هزینه‌ها","Sales, profit, expenses"),Color.rgb(20,174,119),()->stats());
@@ -115,14 +133,15 @@ public class MainActivity extends Activity {
     }
     private void addTile(GridLayout grid,String icon,String title,String desc,int color,Runnable action){
         LinearLayout card=vertical(); card.setGravity(Gravity.CENTER); card.setPadding(9,13,9,13);
-        card.setBackground(shape(surface,22)); card.setElevation(2);
-        TextView badge=label(icon,25,Color.WHITE,true); badge.setGravity(Gravity.CENTER); badge.setBackground(shape(color,19));
-        LinearLayout.LayoutParams bp=lp(66,66); bp.setMargins(0,0,0,7); card.addView(badge,bp);
-        TextView heading=label(title,16,ink,true); heading.setGravity(Gravity.CENTER); card.addView(heading);
-        TextView detail=label(desc,10,muted,false); detail.setGravity(Gravity.CENTER); detail.setGravity(Gravity.CENTER); card.addView(detail);
+        card.setBackground(shape(surface,22)); card.setElevation(3); card.setMinimumHeight(dp(158));
+        TextView badge=label(icon,30,Color.WHITE,true); badge.setGravity(Gravity.CENTER); badge.setBackground(shape(color,19));
+        LinearLayout.LayoutParams bp=lp(76,76); bp.setMargins(0,0,0,7); card.addView(badge,bp);
+        TextView heading=label(title,17,ink,true); heading.setGravity(Gravity.CENTER); card.addView(heading);
+        TextView detail=label(desc,12,muted,false); detail.setGravity(Gravity.CENTER); detail.setGravity(Gravity.CENTER); card.addView(detail);
         GridLayout.LayoutParams p=new GridLayout.LayoutParams(); p.width=0; p.height=GridLayout.LayoutParams.WRAP_CONTENT; p.columnSpec=GridLayout.spec(GridLayout.UNDEFINED,1f);
         p.setMargins(3,3,3,8); grid.addView(card,p); card.setOnClickListener(v->action.run());
     }
+    private int dp(int v){ return (int)(v*getResources().getDisplayMetrics().density+0.5f); }
     private int stockTotal(){int n=0;for(int i=0;i<products.length();i++)n+=products.optJSONObject(i).optInt("qty");return n;}
     private void productMenu(){
         setup(tr("مدیریت کالاها","Products"));
@@ -133,7 +152,11 @@ public class MainActivity extends Activity {
     private void addProduct(){
         setup(tr("افزودن کالا","Add product"));
         EditText n=field(tr("نام کالا","Product name"));
-        EditText bc=field(tr("بارکد (اختیاری)","Barcode (optional)"));
+        LinearLayout barcodeRow=horizontal(); barcodeRow.setGravity(Gravity.CENTER_VERTICAL);
+        EditText bc=new EditText(this); bc.setSingleLine(true); bc.setHint(tr("بارکد (اختیاری)","Barcode (optional)")); bc.setTextColor(ink); bc.setHintTextColor(muted); bc.setInputType(2); bc.setPadding(14,10,14,10); bc.setBackground(shape(surface,14));
+        barcodeRow.addView(bc,new LinearLayout.LayoutParams(0,-2,1));
+        Button scan=new Button(this); scan.setText(tr("اسکن","Scan")); scan.setAllCaps(false); scan.setTextColor(Color.WHITE); scan.setBackground(shape(BLUE,16)); LinearLayout.LayoutParams scanLp=lp(-2,dp(52)); scanLp.setMargins(8,0,0,0); barcodeRow.addView(scan,scanLp); page.addView(barcodeRow); scannedBarcode=bc;
+        scan.setOnClickListener(v->{ try{ new IntentIntegrator(this).setDesiredBarcodeFormats(IntentIntegrator.ALL_CODE_TYPES).setPrompt(tr("بارکد را داخل کادر قرار دهید","Place barcode inside the frame")).setOrientationLocked(true).setBeepEnabled(false).initiateScan(); }catch(Exception ex){toast(tr("اسکنر باز نشد","Could not open scanner"));} });
         EditText buy=field(tr("قیمت خرید","Buying price"));
         EditText price=field(tr("قیمت فروش","Selling price"));
         EditText qty=field(tr("موجودی اولیه","Opening stock"));
@@ -195,7 +218,7 @@ public class MainActivity extends Activity {
     }
     private void settings(){
         setup(tr("تنظیمات","Settings"));
-        btn(tr("زبان: فارسی / English","Language: Persian / English"),()->{persian=!persian;save();settings();});
+        btn(tr("زبان: ","Language: ")+(persian?"فارسی":"English"),()->{persian=!persian;save();settings();});
         btn(tr("واحد پول: ریال / تومان","Currency: Rial / Toman"),()->{toman=!toman;save();settings();});
         btn(tr("حالت روشن / تاریک","Light / Dark mode"),()->{dark=!dark;save();home();});
         text(tr("اطلاعات برنامه به‌صورت محلی روی گوشی ذخیره می‌شود.","App data is stored locally on this phone."),14);
