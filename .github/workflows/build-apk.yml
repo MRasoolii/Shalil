@@ -1,8 +1,8 @@
-name: Build Shalil APK
+name: Build Shalil Kotlin APK
 on:
   workflow_dispatch:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, kotlin-migration ]
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -19,5 +19,5 @@ jobs:
         run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: Shalil-Android-APK
+          name: Shalil-Kotlin-APK
           path: app/build/outputs/apk/debug/app-debug.apk
