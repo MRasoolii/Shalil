@@ -84,41 +84,82 @@ public class MainActivity extends Activity {
     }
     private void home(){
         setup("");
-        LinearLayout header=horizontal(); header.setPadding(4,5,4,18);
-        TextView menu=label("☰",27,ink,true); header.addView(menu,lp(42,-2));
-        LinearLayout brand=vertical(); TextView name=label("🏪  Shalil",29,INK,true);
-        if(dark)name.setTextColor(Color.WHITE);
-        brand.addView(name); TextView sub=label(tr("مدیریت فروشگاه و صندوق","Store Management & POS"),13,muted,false); brand.addView(sub);
+        page.setPadding(16,10,16,18);
+        LinearLayout header=horizontal(); header.setPadding(2,4,2,14);
+        LinearLayout brand=vertical();
+        brand.addView(label("شلیل",27,ink,true));
+        brand.addView(label(tr("مدیریت فروشگاه و صندوق","Store Management & POS"),12,muted,false));
         header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
-        TextView lang=label("",14,ink,true);
-        page.addView(header);
-        TextView sale=label("🛒    "+tr("فروش جدید","New Sale"),22,Color.WHITE,true);
-        sale.setGravity(Gravity.CENTER); sale.setBackground(shape(BLUE,25)); sale.setPadding(12,19,12,19);
-        LinearLayout.LayoutParams saleLp=lp(-1,-2); saleLp.setMargins(0,6,0,17); page.addView(sale,saleLp);
-        sale.setOnClickListener(v->invoice());
-        GridLayout grid=new GridLayout(this); grid.setColumnCount(2); grid.setUseDefaultMargins(false);
-        addTile(grid,"📦",tr("کالاها","Products"),tr("افزودن، ویرایش و حذف کالا","Add, edit, delete products"),Color.rgb(247,78,94),()->productMenu());
-        addTile(grid,"▥",tr("گزارش‌ها","Reports"),tr("فروش، سود و هزینه‌ها","Sales, profit, expenses"),Color.rgb(20,174,119),()->stats());
-        addTile(grid,"▤",tr("فاکتورها","Invoices"),tr("مشاهده و مدیریت فاکتورها","View and manage invoices"),Color.rgb(112,67,224),()->history());
-        addTile(grid,"♙",tr("مشتریان","Customers"),tr("مدیریت حساب مشتریان","Manage customer accounts"),Color.rgb(246,145,34),()->toast(tr("بخش مشتریان به‌زودی اضافه می‌شود","Customer section coming soon")));
-        addTile(grid,"⚙",tr("تنظیمات","Settings"),tr("قالب، زبان و واحد پول","Theme, language, currency"),Color.rgb(10,166,177),()->settings());
-        addTile(grid,"▤",tr("پشتیبان‌گیری","Backup"),tr("ورود و خروج اطلاعات","Import / Export data"),Color.rgb(28,150,224),()->backup());
-        LinearLayout.LayoutParams gp=lp(-1,-2); gp.setMargins(0,0,0,15); page.addView(grid,gp);
-        LinearLayout summary=vertical(); summary.setPadding(15,13,15,13); summary.setBackground(shape(surface,22)); summary.setElevation(1);
-        summary.addView(label("🏪  "+tr("خلاصه امروز","Today's Summary"),16,ink,true));
-        long sales=0; int itemCount=0;
+        TextView more=label("☰",25,ink,true); more.setGravity(Gravity.CENTER); header.addView(more,lp(46,48));
+        more.setOnClickListener(v->settings()); page.addView(header);
+
+        LinearLayout finance=vertical(); finance.setPadding(18,18,18,18);
+        finance.setBackground(shape(dark?Color.rgb(10,55,51):Color.rgb(0,75,68),27)); finance.setElevation(5);
+        finance.addView(label(tr("خالص طلب و بدهی","Net balance"),15,Color.rgb(225,239,232),false));
+        TextView balance=label("۰ "+currency(),31,Color.WHITE,true); balance.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+        balance.setPadding(0,8,0,10); finance.addView(balance);
+        LinearLayout heads=horizontal();
+        TextView debit=label(tr("بدهی شما","You owe"),13,Color.WHITE,true); debit.setGravity(Gravity.CENTER);
+        TextView credit=label(tr("طلب شما","You are owed"),13,Color.rgb(221,183,104),true); credit.setGravity(Gravity.CENTER);
+        heads.addView(debit,new LinearLayout.LayoutParams(0,-2,1)); heads.addView(credit,new LinearLayout.LayoutParams(0,-2,1)); finance.addView(heads);
+        View line=new View(this); line.setBackgroundColor(Color.rgb(67,119,108)); finance.addView(line,lp(-1,1));
+        addFinanceRow(finance,tr("حساب اشخاص","People accounts"),"۰","۰");
+        addFinanceRow(finance,tr("اقساط","Installments"),"۰","۰");
+        addFinanceRow(finance,tr("چک‌های در جریان","Pending checks"),"۰","۰");
+        View line2=new View(this); line2.setBackgroundColor(Color.rgb(67,119,108)); finance.addView(line2,lp(-1,1));
+        addFinanceRow(finance,tr("جمع","Total"),"۰","۰");
+        View line3=new View(this); line3.setBackgroundColor(Color.rgb(67,119,108)); LinearLayout.LayoutParams lm=lp(-1,1); lm.setMargins(0,8,0,8); finance.addView(line3,lm);
+        TextView salesTitle=label(tr("فروش و خرید امروز","Today's sales & purchases"),14,Color.WHITE,true); finance.addView(salesTitle);
+        long todaySales=0; int todayCount=0;
         String today=new SimpleDateFormat("yyyy-MM-dd",Locale.US).format(new Date());
-        for(int i=0;i<invoices.length();i++){JSONObject inv=invoices.optJSONObject(i); if(inv!=null && inv.optString("date").startsWith(today)){sales+=inv.optLong("total"); JSONArray its=inv.optJSONArray("items"); if(its!=null)for(int j=0;j<its.length();j++)itemCount+=its.optJSONObject(j).optInt("qty");}}
-        LinearLayout stats=horizontal(); stats.setPadding(0,13,0,0);
-        addMetric(stats,tr("فروش","Sales"),String.valueOf(sales),Color.rgb(21,160,112));
-        addMetric(stats,tr("سود","Profit"),"—",BLUE);
-        addMetric(stats,tr("تعداد فروش","Items Sold"),String.valueOf(itemCount),ink);
-        addMetric(stats,tr("موجودی","Stock"),String.valueOf(stockTotal()),ink);
-        summary.addView(stats); LinearLayout.LayoutParams sp=lp(-1,-2); sp.setMargins(0,0,0,12); page.addView(summary,sp);
-        LinearLayout nav=horizontal(); nav.setGravity(Gravity.CENTER); nav.setBackground(shape(surface,18)); nav.setPadding(2,8,2,8);
-        addNav(nav,"⌂",tr("خانه","Home"),()->home()); addNav(nav,"🛒",tr("فروش","Sales"),()->invoice());
-        addNav(nav,"▥",tr("گزارش","Reports"),()->stats()); addNav(nav,"•••",tr("بیشتر","More"),()->settings());
-        page.addView(nav);
+        for(int i=0;i<invoices.length();i++){ JSONObject inv=invoices.optJSONObject(i); if(inv!=null && inv.optString("date").startsWith(today)){todaySales+=inv.optLong("total");todayCount++;}}
+        addProgressRow(finance,tr("فروش خالص","Net sales"),todaySales+" "+currency(),0.72f,Color.rgb(218,178,99));
+        addProgressRow(finance,tr("خرید خالص","Net purchases"),"۰ "+currency(),0.08f,Color.rgb(218,178,99));
+        finance.addView(label(tr("جمع خالص ماه صفر است","Monthly net total is zero"),12,Color.rgb(206,224,217),false));
+        LinearLayout.LayoutParams fp=lp(-1,-2); fp.setMargins(0,0,0,22); page.addView(finance,fp);
+
+        addHomeSection(tr("سررسیدهای پیش‌رو","Upcoming due dates"),tr("چک‌های ماه: برگه","This month's checks"),tr("سررسید چک یا قسطی در پیش نیست","No upcoming checks or installments"),"▣");
+        addHomeSection(tr("تراکنش‌های اخیر","Recent transactions"),"",tr("هنوز تراکنشی ثبت نشده — با دکمه + شروع کنید","No transactions yet — tap + to begin"),"▤");
+
+        View spacer=new View(this); page.addView(spacer,new LinearLayout.LayoutParams(1,0,1));
+        LinearLayout nav=horizontal(); nav.setGravity(Gravity.CENTER); nav.setPadding(4,8,4,8);
+        nav.setBackground(shape(surface,23)); nav.setElevation(4);
+        addNav(nav,"⌂",tr("خانه","Home"),()->home());
+        addNav(nav,"▤",tr("فاکتورها","Invoices"),()->history());
+        addNav(nav,"♙",tr("اشخاص","People"),()->toast(tr("بخش اشخاص هنوز آماده نیست","People accounts are not available yet")));
+        addNav(nav,"▦",tr("بیشتر","More"),()->settings());
+        LinearLayout navWrap=horizontal(); navWrap.setGravity(Gravity.CENTER); navWrap.addView(nav,new LinearLayout.LayoutParams(0,-2,1));
+        Button plus=new Button(this); plus.setText("+"); plus.setTextSize(30); plus.setTextColor(Color.WHITE); plus.setAllCaps(false);
+        plus.setBackground(shape(dark?Color.rgb(0,75,68):Color.rgb(0,75,68),25)); plus.setElevation(8);
+        LinearLayout.LayoutParams plusLp=lp(dp(70),dp(70)); plusLp.setMargins(10,0,10,0); navWrap.addView(plus,plusLp); plus.setOnClickListener(v->invoice());
+        page.addView(navWrap);
+    }
+    private void addFinanceRow(LinearLayout parent,String title,String left,String right){
+        LinearLayout row=horizontal(); row.setPadding(0,8,0,8);
+        TextView a=label(left,13,Color.rgb(194,218,210),false); a.setGravity(Gravity.CENTER);
+        TextView t=label(title,13,Color.rgb(218,232,226),false); t.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+        TextView b=label(right,13,Color.rgb(194,218,210),false); b.setGravity(Gravity.CENTER);
+        row.addView(a,new LinearLayout.LayoutParams(0,-2,1)); row.addView(t,new LinearLayout.LayoutParams(0,-2,1)); row.addView(b,new LinearLayout.LayoutParams(0,-2,1)); parent.addView(row);
+    }
+    private void addProgressRow(LinearLayout parent,String title,String value,float progress,int color){
+        LinearLayout row=horizontal(); row.setPadding(0,7,0,3);
+        TextView amount=label(value,13,color,true); row.addView(amount,new LinearLayout.LayoutParams(0,-2,1));
+        TextView name=label(title,13,Color.rgb(218,232,226),false); name.setGravity(Gravity.RIGHT); row.addView(name,new LinearLayout.LayoutParams(0,-2,1)); parent.addView(row);
+        ProgressBar bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal); bar.setMax(100); bar.setProgress((int)(progress*100));
+        bar.setProgressTintList(android.content.res.ColorStateList.valueOf(color)); bar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(38,105,94)));
+        LinearLayout.LayoutParams bp=lp(-1,dp(7)); bp.setMargins(0,2,0,5); parent.addView(bar,bp);
+    }
+    private void addHomeSection(String title,String subtitle,String empty,String icon){
+        LinearLayout heading=horizontal(); heading.setPadding(2,3,2,8);
+        TextView t=label(title,18,ink,true); heading.addView(t,new LinearLayout.LayoutParams(0,-2,1));
+        TextView all=label(tr("دیدن همه","See all"),13,dark?Color.WHITE:Color.rgb(0,75,68),true); heading.addView(all);
+        page.addView(heading);
+        if(subtitle!=null && !subtitle.isEmpty()){ TextView sub=label(subtitle,13,muted,false); sub.setPadding(4,0,4,10); page.addView(sub); }
+        LinearLayout card=horizontal(); card.setPadding(14,17,14,17); card.setBackground(shape(surface,23)); card.setElevation(2);
+        TextView mark=label(icon,25,Color.rgb(211,169,89),true); mark.setGravity(Gravity.CENTER); mark.setBackground(shape(Color.rgb(249,244,229),48));
+        LinearLayout.LayoutParams mp=lp(dp(54),dp(54)); mp.setMargins(0,0,12,0); card.addView(mark,mp);
+        TextView msg=label(empty,14,muted,false); msg.setGravity(Gravity.CENTER_VERTICAL|Gravity.RIGHT); card.addView(msg,new LinearLayout.LayoutParams(0,-2,1));
+        LinearLayout.LayoutParams cp=lp(-1,-2); cp.setMargins(0,0,0,22); page.addView(card,cp);
     }
     private void addMetric(LinearLayout row,String title,String value,int color){
         LinearLayout col=vertical(); col.setGravity(Gravity.CENTER); col.setPadding(3,2,3,2);
